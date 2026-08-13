@@ -1,0 +1,159 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║   CTS Provider Network Optimization - Complete Startup Guide             ║
+║   Created: 2026-08-13 | Status: Production Ready                         ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+═════════════════════════════════════════════════════════════════════════════
+OPTION 1: START EVERYTHING WITH ONE COMMAND (Recommended)
+═════════════════════════════════════════════════════════════════════════════
+
+cd /Users/andrew/network
+chmod +x start-all.sh
+./start-all.sh
+
+✓ Automatically starts:
+  - PostgreSQL
+  - Ollama (Qwen3:8b)
+  - NestJS Backend
+  - React Frontend
+
+Then open: http://localhost:5173
+
+═════════════════════════════════════════════════════════════════════════════
+OPTION 2: START SERVICES MANUALLY (Each in separate terminal)
+═════════════════════════════════════════════════════════════════════════════
+
+TERMINAL 1 - PostgreSQL (if not already running)
+─────────────────────────────────────────────
+brew services start postgresql
+# Verify: psql -U andrew -d cts_hackathon -c "SELECT COUNT(*) FROM \"ProviderNetworkOptimization\";"
+
+TERMINAL 2 - Ollama (LLM)
+─────────────────────────
+ollama serve
+# Verify: curl http://localhost:11434/api/tags | jq .
+
+TERMINAL 3 - NestJS Backend
+─────────────────────────────
+cd /Users/andrew/network
+npm run build
+npm run start:prod
+# Verify: curl http://localhost:3000/dashboard | jq .
+
+TERMINAL 4 - React Frontend
+────────────────────────────
+cd /Users/andrew/network/frontend
+npm run dev
+# Verify: Open http://localhost:5173 in browser
+
+═════════════════════════════════════════════════════════════════════════════
+QUICK VERIFICATION
+═════════════════════════════════════════════════════════════════════════════
+
+Check Backend APIs:
+  curl http://localhost:3000/dashboard | jq .
+  curl http://localhost:3000/providers | jq '.length'
+  curl http://localhost:3000/alerts | jq '.total'
+  curl "http://localhost:3000/ai/chat" -X POST -H "Content-Type: application/json" -d '{"message":"What is our compliance status?"}' | jq .
+
+Check Frontend:
+  curl http://localhost:5173 | grep -o "Provider Network" | head -1
+
+Check Ollama:
+  curl http://localhost:11434/api/tags | jq .
+
+═════════════════════════════════════════════════════════════════════════════
+USEFUL COMMANDS
+═════════════════════════════════════════════════════════════════════════════
+
+View Backend Logs:
+  tail -f /tmp/backend.log
+
+View Frontend Logs:
+  tail -f /tmp/frontend.log
+
+View Ollama Logs:
+  tail -f /tmp/ollama.log
+
+Stop All Services:
+  ./stop-all.sh
+  OR manually: pkill -9 -f "node dist/main"; pkill -f "vite"; pkill -f "ollama"
+
+Rebuild Backend Only:
+  npm run build
+
+Rebuild Frontend Only:
+  cd frontend && npm run build
+
+Database Connection:
+  psql -U andrew -d cts_hackathon
+
+Backend Development Mode (auto-reload):
+  npm run start:dev
+
+═════════════════════════════════════════════════════════════════════════════
+SYSTEM ACCESS
+═════════════════════════════════════════════════════════════════════════════
+
+Dashboard:     http://localhost:5173
+Backend API:   http://localhost:3000
+Ollama:        http://localhost:11434
+PostgreSQL:    localhost:5432
+
+Database: cts_hackathon
+User: andrew
+Records: 210,000 providers
+
+═════════════════════════════════════════════════════════════════════════════
+TROUBLESHOOTING
+═════════════════════════════════════════════════════════════════════════════
+
+Port already in use?
+  # Find what's using the port:
+  lsof -i :3000    # Backend
+  lsof -i :5173    # Frontend
+  lsof -i :11434   # Ollama
+  
+  # Kill the process:
+  kill -9 <PID>
+
+PostgreSQL won't start?
+  brew services start postgresql
+  # OR:
+  pg_ctl -D /usr/local/var/postgres start
+
+Qwen3:8b model not found?
+  ollama pull qwen3:8b
+
+Backend compilation error?
+  npm run build 2>&1 | head -50
+  # Fix errors, then rebuild
+
+═════════════════════════════════════════════════════════════════════════════
+DEFAULT CREDENTIALS & ENDPOINTS
+═════════════════════════════════════════════════════════════════════════════
+
+Demo Login (Auto-fills):
+  Name: Demo User
+  Email: demo@example.com
+
+Key Metrics (Dashboard Cards):
+  1. Total Providers: 210K
+  2. 30-Min Access: 98.2%
+  3. Access Compliance: 98.2%
+  4. Quality Score: 3.4/5
+  5. Monthly Cost: $15.5M
+  6. Cost Reduction: 11.2%
+
+═════════════════════════════════════════════════════════════════════════════
+AUGUST 14, 2026 DEMO READY ✅
+═════════════════════════════════════════════════════════════════════════════
+
+All systems configured and tested:
+  ✅ Database with 210,000 provider records
+  ✅ LLM (Qwen3:8b) for AI chatbot
+  ✅ Backend APIs (Dashboard, Providers, Optimization, Analytics, Alerts, etc)
+  ✅ Frontend UI (All 9 screens connected to real data)
+  ✅ Production build ready
+
+Start with: ./start-all.sh

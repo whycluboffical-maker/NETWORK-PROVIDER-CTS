@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ProviderNetworkOptimization {
+  id Int @id @default(autoincrement())
+
+  // Provider NPI & basic info
+  providerNpi String? @unique
+  providerFirstName String?
+  providerLastName String?
+  providerCredential String?
+  providerAddress String?
+
+  // Provider location
+  providerCity String
+  providerState String
+  providerZip String?
+  providerLat Float?
+  providerLon Float?
+
+  // Rural/Urban classification
+  ruralUrbanCode Float?
+  ruralUrbanDesc String?
+
+  // Specialty
+  specialty String?
+  specialtyEnc Int?
+
+  // Utilization metrics
+  totalBeneficiaries Float?
+  totalServices Float?
+  medicareAllowedAmount Float?
+  medicarePaymentAmount Float?
+  medicareStandardizedAmount Float?
+  paymentPerBeneficiary Float?
+  servicesPerBeneficiary Float?
+  costPerService Float?
+
+  // Geographic & access metrics
+  distanceToNearestHospitalMiles Float?
+  assumedAvgSpeedMph Float?
+  driveTimeMinutesEst Float?
+  accessWithin30min Int? // 0 or 1 (binary)
+
+  // Hospital quality & facility info
+  nearestFacilityId String?
+  nearestFacilityName String?
+  nearestHospitalType String?
+  nearestHospitalHasEr Int? // 0 or 1
+  nearestHospitalQualityRating Float?
+  erEnc Int?
+  typeEnc Int?
+
+  // Network status (actual vs predicted)
+  actualStatus String?
+  predictedStatus String? @default("Retain")
+
+  // ML prediction confidence & probabilities
+  predictionConfidence Float?
+  probGapRisk Float?
+  probRetain Float?
+  probReview Float?
+
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes for optimization queries
+  @@index([providerState])
+  @@index([accessWithin30min])
+  @@index([actualStatus])
+  @@index([predictedStatus])
+  @@index([nearestHospitalQualityRating])
+  @@index([costPerService])
+  @@index([driveTimeMinutesEst])
+  @@index([providerCity])
+  @@index([specialty])
+}
+
+model OptimizationRun {
+  id    Int      @id @default(autoincrement())
+  runAt DateTime @default(now())
+  label String?
+
+  // Settings used for this run
+  accessTarget     Float
+  maxTravelMinutes Int
+  qualityThreshold Float
+  lowUtilization   Int
+  strategy         String
+
+  // Current network snapshot at the time of the run
+  currentProviders    Int
+  currentCost         Float
+  currentAccess       Float
+  currentQuality      Float
+  currentAccess30min  Float
+  currentGaps         Int
+  currentMembersAtRisk Int
+
+  // Recommended network snapshot
+  recommendedProviders    Int
+  recommendedCost         Float
+  recommendedAccess       Float
+  recommendedQuality      Float
+  recommendedAccess30min  Float
+  recommendedGaps         Int
+  recommendedMembersAtRisk Int
+
+  // Provider action breakdown
+  addCount    Int
+  retainCount Int
+  reviewCount Int
+  removeCount Int
+
+  costReductionPercent Float
+
+  @@index([runAt])
+}
