@@ -23,21 +23,10 @@ export default function App() {
   const [globalSearchTerm, setGlobalSearchTerm] = useState('');
   const [selectedCoverageGap, setSelectedCoverageGap] = useState(null);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
-  const [headerVisible, setHeaderVisible] = useState(true);
   const mainRef = useRef(null);
-  const lastScrollTop = useRef(0);
-
-  const handleMainScroll = (e) => {
-    const scrollTop = e.currentTarget.scrollTop;
-    const scrolledDown = scrollTop > lastScrollTop.current;
-    setHeaderVisible(!(scrolledDown && scrollTop > 48));
-    lastScrollTop.current = scrollTop;
-  };
 
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
-    lastScrollTop.current = 0;
-    setHeaderVisible(true);
   }, [activeTab]);
 
   useEffect(() => {
@@ -168,29 +157,18 @@ export default function App() {
       </div>
 
       <div className="h-screen min-w-0 flex flex-col overflow-hidden print:h-auto print:block print:overflow-visible">
-        <div
-          className={`shrink-0 grid transition-[grid-template-rows] duration-300 ease-in-out print:hidden ${
-            headerVisible ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          }`}
-        >
-          <div
-            className={`overflow-hidden min-h-0 transition-opacity duration-300 ease-in-out ${
-              headerVisible ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <Header
-              activeTabName={activeTab}
-              setActiveTab={setActiveTab}
-              onGlobalSearch={handleGlobalSearch}
-              currentUser={currentUser}
-              onLogout={handleLogout}
-            />
-          </div>
+        <div className="shrink-0 print:hidden">
+          <Header
+            activeTabName={activeTab}
+            setActiveTab={setActiveTab}
+            onGlobalSearch={handleGlobalSearch}
+            currentUser={currentUser}
+            onLogout={handleLogout}
+          />
         </div>
 
         <main
           ref={mainRef}
-          onScroll={handleMainScroll}
           className="flex-1 min-w-0 w-full overflow-y-auto bg-slate-50 print:overflow-visible print:h-auto"
         >
           <div
