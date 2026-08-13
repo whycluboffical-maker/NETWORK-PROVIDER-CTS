@@ -1,6 +1,7 @@
 import { Controller, Post, Body } from '@nestjs/common';
 import { LlmService } from './services/llm.service';
 import { Client } from 'pg';
+import { createAiGraph } from './graph/graph';
 
 const STATE_NAME_TO_CODE: Record<string, string> = {
   alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA',
@@ -17,6 +18,8 @@ const STATE_NAME_TO_CODE: Record<string, string> = {
 
 @Controller('ai')
 export class AiController {
+  private readonly aiGraph = createAiGraph();
+
   constructor(private readonly llmService: LlmService) {}
 
   @Post('chat')
@@ -509,6 +512,10 @@ Answer in 2-4 concise sentences citing the specific numbers above.`;
 
   private async handleNetworkQuestion(message: string, context: any) {
     try {
+      const result = await this.aiGraph.invoke({ question: message });
+      return { response: result.finalResponse, responseType: 'general' };
+    } catch (error) {
+      console.error('AI graph error:', error);
       const prompt = `You are a healthcare network optimization assistant. Based on this network data:
 - Total Providers: ${context.totalProviders}
 - 30-Min Access: ${context.access30min}%
@@ -519,13 +526,15 @@ Answer in 2-4 concise sentences citing the specific numbers above.`;
 Answer this question concisely (2-3 sentences):
 ${message}`;
 
-      const response = await this.llmService.generate(prompt);
-      return { response, responseType: 'general' };
-    } catch (error) {
-      return { 
-        response: `I can help with questions about provider counts, access compliance (${context.access30min}% current), quality (${context.avgQuality}/5 avg), and costs.`, 
-        responseType: 'general' 
-      };
+      try {
+        const response = await this.llmService.generate(prompt);
+        return { response, responseType: 'general' };
+      } catch {
+        return {
+          response: `I can help with questions about provider counts, access compliance (${context.access30min}% current), quality (${context.avgQuality}/5 avg), and costs.`,
+          responseType: 'general',
+        };
+      }
     }
   }
 }
