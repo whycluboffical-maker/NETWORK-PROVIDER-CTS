@@ -1,0 +1,51 @@
+# Node modules — reinstalled inside the image
+node_modules
+
+# Compiled output — rebuilt inside the image
+dist
+.dist
+
+# Frontend — served from S3/CloudFront, not from the backend container
+frontend
+
+# ML service — standalone Python project, not part of the NestJS container
+ml-service
+
+# Prisma generated client — regenerated if needed at runtime
+generated
+
+# Data files — DB is restored separately on RDS, not baked into the image
+data
+
+# Test files — not needed in production image
+test
+coverage
+
+# Git
+.git
+.gitignore
+
+# Editor / IDE
+.vscode
+.idea
+.windsurf
+.claude
+.agents
+
+# Environment files — secrets are injected via App Runner env vars
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Large data artifacts (excluded by .gitignore too, but explicit here)
+*.csv
+*.pkl
+*.dump
