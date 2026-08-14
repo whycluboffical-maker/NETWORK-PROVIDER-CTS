@@ -1,16 +1,7 @@
-import { Client } from 'pg';
+import { query } from '../../database/db';
 
 export async function runQuery(sql: string, params: any[] = []): Promise<any[]> {
-  const client = new Client({
-    connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-  });
-  try {
-    await client.connect();
-    const result = await client.query(sql, params);
-    return result.rows;
-  } finally {
-    await client.end();
-  }
+  return query(sql, params);
 }
 
 export const STATE_NAME_TO_CODE: Record<string, string> = {

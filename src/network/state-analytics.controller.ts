@@ -1,18 +1,14 @@
 import { Controller, Get } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 @Controller('network/state-analytics')
 export class StateAnalyticsController {
   @Get()
   async getStateAnalytics() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
     try {
-      await client.connect();
 
-      const result = await client.query(`
+      const result = await pool.query(`
         SELECT
           "providerState" as state,
           COUNT(*) as total_providers,
@@ -46,12 +42,6 @@ export class StateAnalyticsController {
         total_states: 0,
         states: [],
       };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
     }
   }
 }

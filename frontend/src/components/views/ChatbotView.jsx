@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Send, Bot, User, Sparkles, HelpCircle, ArrowRight, CornerDownLeft, TrendingUp, TrendingDown, Target, DollarSign, Zap } from 'lucide-react';
 import { chatbotKnowledge } from '../../data/mockData';
+import { API_BASE_URL } from '../../config';
 
 function getInitials(name) {
   return (
@@ -41,7 +42,7 @@ export default function ChatbotView({ currentUser }) {
 
     try {
       // Call real backend API
-      const response = await fetch('http://localhost:3000/ai/chat', {
+      const response = await fetch(`${API_BASE_URL}/ai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: textToSend }),
@@ -55,6 +56,7 @@ export default function ChatbotView({ currentUser }) {
         text: data.response || 'Unable to process request.',
         responseType: data.responseType,
         data: data.data,
+        followUps: data.followUps,
       };
 
       setMessages((prev) => [...prev, responseMsg]);
@@ -130,7 +132,7 @@ export default function ChatbotView({ currentUser }) {
             </div>
           )}
 
-          {messages.slice(1).map((msg) => (
+          {messages.slice(1).map((msg, idx, arr) => (
             <div
               key={msg.id}
               className={`flex items-start gap-3 ${msg.sender === 'user' ? 'justify-end' : ''}`}
@@ -286,6 +288,28 @@ export default function ChatbotView({ currentUser }) {
                 {msg.sender === 'user' && (
                   <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                 )}
+
+                {/* Suggested next questions — only on the latest answer, so
+                    older messages don't leave stale prompts scattered around. */}
+                {msg.sender === 'assistant' &&
+                  idx === arr.length - 1 &&
+                  !isTyping &&
+                  msg.followUps?.length > 0 && (
+                    <div className="pt-3 space-y-1.5">
+                      <p className="text-[11px] font-semibold text-slate-400">Suggested next</p>
+                      <div className="flex flex-wrap gap-2">
+                        {msg.followUps.map((q, i) => (
+                          <button
+                            key={i}
+                            onClick={() => handleSend(q)}
+                            className="text-xs text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 px-3 py-1.5 rounded-full transition-colors"
+                          >
+                            {q}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
               </div>
             </div>
           ))}

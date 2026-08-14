@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { API_BASE_URL } from '../../config';
 
 export default function CoverageMapView() {
   const mapContainer = useRef(null);
@@ -21,7 +22,7 @@ export default function CoverageMapView() {
         setLoading(true);
 
         console.log('📡 Fetching coverage map...');
-        const coverageRes = await fetch('http://localhost:3000/network/coverage/map');
+        const coverageRes = await fetch(`${API_BASE_URL}/network/coverage/map`);
         if (coverageRes.ok) {
           const data = await coverageRes.json();
           console.log('✓ Coverage loaded:', data.features?.length || 0);
@@ -31,7 +32,7 @@ export default function CoverageMapView() {
         }
 
         console.log('📡 Fetching providers...');
-        const providersRes = await fetch('http://localhost:3000/providers?limit=1000');
+        const providersRes = await fetch(`${API_BASE_URL}/providers?limit=1000`);
         if (providersRes.ok) {
           const data = await providersRes.json();
           console.log('✓ Providers API response:', typeof data);

@@ -1,24 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 @Injectable()
 export class AlertsService {
   private resolvedIds = new Set<string>();
 
-  private async runQuery(client: Client, sql: string, params: any[] = []): Promise<any[]> {
-    const result = await client.query(sql, params);
+  private async runQuery(sql: string, params: any[] = []): Promise<any[]> {
+    const result = await pool.query(sql, params);
     return result.rows;
   }
 
   async getAlerts() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
     const alerts: any[] = [];
 
     try {
-      await client.connect();
 
       const [
         networkRows,
@@ -29,14 +25,14 @@ export class AlertsService {
         utilizationRows,
         failedRunRows,
       ] = await Promise.all([
-        this.runQuery(client, `
+        this.runQuery(`
           SELECT
             COUNT(*) as total,
             ROUND(SUM(CASE WHEN "accessWithin30min" = 1 THEN 1 ELSE 0 END)::numeric / COUNT(*) * 100, 1) as access_30min,
             COUNT(CASE WHEN "driveTimeMinutesEst" > 30 OR "accessWithin30min" = 0 THEN 1 END) as gap_count
           FROM "ProviderNetworkOptimization"
         `),
-        this.runQuery(client, `
+        this.runQuery(`
           SELECT "providerState" as state, COUNT(*) as count,
             ROUND(SUM(CASE WHEN "accessWithin30min" = 1 THEN 1 ELSE 0 END)::numeric / COUNT(*) * 100, 1) as access_pct
           FROM "ProviderNetworkOptimization"
@@ -45,7 +41,7 @@ export class AlertsService {
           ORDER BY access_pct ASC
           LIMIT 5
         `),
-        this.runQuery(client, `
+        this.runQuery(`
           SELECT "providerState" as state, COUNT(*) as gap_count,
             ROUND(AVG("driveTimeMinutesEst")::numeric, 1) as avg_drive
           FROM "ProviderNetworkOptimization"
@@ -54,13 +50,13 @@ export class AlertsService {
           ORDER BY gap_count DESC
           LIMIT 3
         `),
-        this.runQuery(client, `
+        this.runQuery(`
           SELECT
             COUNT(*) as total,
             COUNT(CASE WHEN "nearestHospitalQualityRating" < 3.5 THEN 1 END) as low_quality_count
           FROM "ProviderNetworkOptimization"
         `),
-        this.runQuery(client, `
+        this.runQuery(`
           SELECT "providerState" as state, ROUND(AVG("nearestHospitalQualityRating")::numeric, 2) as avg_quality, COUNT(*) as count
           FROM "ProviderNetworkOptimization"
           GROUP BY "providerState"
@@ -68,7 +64,7 @@ export class AlertsService {
           ORDER BY avg_quality ASC
           LIMIT 1
         `),
-        this.runQuery(client, `
+        this.runQuery(`
           WITH p25 AS (
             SELECT percentile_cont(0.25) WITHIN GROUP (ORDER BY "servicesPerBeneficiary") as threshold
             FROM "ProviderNetworkOptimization"
@@ -77,7 +73,7 @@ export class AlertsService {
           FROM "ProviderNetworkOptimization", p25
           GROUP BY p25.threshold
         `),
-        this.runQuery(client, `
+        this.runQuery(`
           SELECT id, "runAt", strategy, "accessTarget", "recommendedAccess30min", "costReductionPercent"
           FROM "OptimizationRun"
           ORDER BY "runAt" DESC
@@ -264,12 +260,6 @@ export class AlertsService {
     } catch (error) {
       console.error('Alerts error:', error);
       return { alerts: [], total: 0, status: 'error' };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
     }
   }
 

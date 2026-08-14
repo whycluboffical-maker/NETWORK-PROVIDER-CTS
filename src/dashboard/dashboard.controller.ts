@@ -1,19 +1,15 @@
 import { Controller, Get } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 @Controller('dashboard')
 export class DashboardController {
   @Get()
   async getDashboard() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
     try {
-      await client.connect();
 
       const [result, insightsResult] = await Promise.all([
-        client.query(`
+        pool.query(`
           SELECT
             COUNT(*) as total,
             COUNT(CASE WHEN "accessWithin30min" = 1 THEN 1 END) as access_30min,
@@ -23,7 +19,7 @@ export class DashboardController {
             MAX("costPerService") as max_cost
           FROM "ProviderNetworkOptimization"
         `),
-        client.query(`
+        pool.query(`
           WITH p25 AS (
             SELECT percentile_cont(0.25) WITHIN GROUP (ORDER BY "servicesPerBeneficiary") as threshold
             FROM "ProviderNetworkOptimization"
@@ -97,8 +93,6 @@ export class DashboardController {
         status: 'error',
         source: 'mock',
       };
-    } finally {
-      await client.end();
     }
   }
 }

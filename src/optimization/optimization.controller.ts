@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 interface OptimizationSettings {
   accessTarget: number;
@@ -19,13 +19,9 @@ export class OptimizationController {
     @Query('lowUtilization') lowUtilization: string = '35',
     @Query('strategy') strategy: string = 'balanced',
   ) {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
     try {
-      await client.connect();
-      return await this.computeOptimization(client, {
+      return await this.computeOptimization({
         accessTarget: parseFloat(accessTarget),
         maxTravelMinutes: parseInt(maxTravelMinutes),
         qualityThreshold: parseFloat(qualityThreshold),
@@ -68,12 +64,6 @@ export class OptimizationController {
         },
         costReductionPercent: 9.8,
       };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
     }
   }
 
@@ -87,15 +77,10 @@ export class OptimizationController {
       strategy: body.strategy ?? 'balanced',
     };
 
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
-    try {
-      await client.connect();
-      const result = await this.computeOptimization(client, settings);
+    const result = await this.computeOptimization(settings);
 
-      const insert = await client.query(
+    const insert = await pool.query(
         `
         INSERT INTO "OptimizationRun" (
           label,
@@ -119,82 +104,49 @@ export class OptimizationController {
         ],
       );
 
-      return {
-        id: insert.rows[0].id,
-        runAt: insert.rows[0].runAt,
-        ...result,
-        status: 'ok',
-      };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
-    }
+    return {
+      id: insert.rows[0].id,
+      runAt: insert.rows[0].runAt,
+      ...result,
+      status: 'ok',
+    };
   }
 
   @Get('runs')
   async listRuns() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
+    const result = await pool.query(`
+      SELECT * FROM "OptimizationRun" ORDER BY "runAt" DESC LIMIT 100
+    `);
 
-    try {
-      await client.connect();
-      const result = await client.query(`
-        SELECT * FROM "OptimizationRun" ORDER BY "runAt" DESC LIMIT 100
-      `);
-
-      return {
-        runs: result.rows.map((r) => this.formatRun(r)),
-        total: result.rowCount,
-        status: 'ok',
-      };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
-    }
+    return {
+      runs: result.rows.map((r) => this.formatRun(r)),
+      total: result.rowCount,
+      status: 'ok',
+    };
   }
 
   @Get('runs/:id')
   async getRun(@Param('id') id: string) {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
+    const [runResult, currentResult] = await Promise.all([
+      pool.query(`SELECT * FROM "OptimizationRun" WHERE id = $1`, [parseInt(id)]),
+      this.computeOptimization({
+        accessTarget: 95,
+        maxTravelMinutes: 30,
+        qualityThreshold: 3.5,
+        lowUtilization: 35,
+        strategy: 'balanced',
+      }),
+    ]);
 
-    try {
-      await client.connect();
-      const [runResult, currentResult] = await Promise.all([
-        client.query(`SELECT * FROM "OptimizationRun" WHERE id = $1`, [parseInt(id)]),
-        this.computeOptimization(client, {
-          accessTarget: 95,
-          maxTravelMinutes: 30,
-          qualityThreshold: 3.5,
-          lowUtilization: 35,
-          strategy: 'balanced',
-        }),
-      ]);
-
-      if (runResult.rowCount === 0) {
-        return { status: 'error', message: 'Run not found' };
-      }
-
-      return {
-        run: this.formatRun(runResult.rows[0]),
-        liveNetwork: currentResult.current,
-        status: 'ok',
-      };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
+    if (runResult.rowCount === 0) {
+      return { status: 'error', message: 'Run not found' };
     }
+
+    return {
+      run: this.formatRun(runResult.rows[0]),
+      liveNetwork: currentResult.current,
+      status: 'ok',
+    };
   }
 
   private formatRun(r: any) {
@@ -241,11 +193,11 @@ export class OptimizationController {
     };
   }
 
-  private async computeOptimization(client: Client, settings: OptimizationSettings) {
+  private async computeOptimization(settings: OptimizationSettings) {
     const { accessTarget, maxTravelMinutes, qualityThreshold, lowUtilization, strategy } = settings;
 
     // Get current network stats
-    const currentStats = await client.query(`
+    const currentStats = await pool.query(`
       SELECT
         COUNT(*) as total,
         ROUND(AVG("costPerService")::numeric, 2) as avg_cost,
@@ -272,7 +224,7 @@ export class OptimizationController {
                        OR "nearestHospitalQualityRating" >= 4.0`;
     }
 
-    const recommendedStats = await client.query(`
+    const recommendedStats = await pool.query(`
       SELECT
         COUNT(*) as total,
         ROUND(AVG("costPerService")::numeric, 2) as avg_cost,
@@ -286,7 +238,7 @@ export class OptimizationController {
     `, [qualityThreshold, maxTravelMinutes]);
 
     // Get provider actions breakdown
-    const actionsResult = await client.query(`
+    const actionsResult = await pool.query(`
       SELECT
         COUNT(CASE WHEN "driveTimeMinutesEst" > 30 AND "nearestHospitalQualityRating" < 2 THEN 1 END) as add_count,
         COUNT(CASE WHEN "nearestHospitalQualityRating" >= $1 AND "driveTimeMinutesEst" <= $2 THEN 1 END) as retain_count,

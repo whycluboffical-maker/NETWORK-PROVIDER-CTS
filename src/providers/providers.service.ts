@@ -1,33 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 @Injectable()
 export class ProvidersService {
-  private client: Client;
-  private isConnected = false;
-
-  constructor() {
-    this.client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
-  }
-
-  private async ensureConnected() {
-    if (!this.isConnected) {
-      try {
-        await this.client.connect();
-        this.isConnected = true;
-      } catch (error) {
-        console.error('Failed to connect to database:', error);
-        this.isConnected = false;
-        throw error;
-      }
-    }
-  }
 
   async getProviders(specialty?: string, minQuality?: string, limit = 100, offset = 0) {
     try {
-      await this.ensureConnected();
 
       let query = `
         SELECT
@@ -35,13 +13,13 @@ export class ProvidersService {
           COALESCE("providerNpi", id::text) as npi,
           COALESCE(CONCAT("providerFirstName", ' ', "providerLastName"), 'Unknown Provider') as name,
           specialty,
-          "nearestHospitalQualityRating" as qualityScore,
+          "nearestHospitalQualityRating" as "qualityScore",
           CONCAT("providerCity", ', ', "providerState") as location,
           "providerState" as state,
           "providerCity" as city,
           COALESCE("predictedStatus", 'Retain') as status,
-          ROUND("costPerService"::numeric, 2) as monthlyCost,
-          ROUND("driveTimeMinutesEst"::numeric, 1) as accessDriveTime,
+          ROUND("costPerService"::numeric, 2) as "monthlyCost",
+          ROUND("driveTimeMinutesEst"::numeric, 1) as "accessDriveTime",
           CASE
             WHEN "accessWithin30min" = 1 THEN 'Good Access'
             ELSE 'Limited Access'
@@ -69,7 +47,7 @@ export class ProvidersService {
       query += ` ORDER BY RANDOM() LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
       params.push(limit, offset);
 
-      const result = await this.client.query(query, params);
+      const result = await pool.query(query, params);
 
       return result.rows.map(row => ({
         ...row,
@@ -87,9 +65,8 @@ export class ProvidersService {
 
   async getProviderDistribution() {
     try {
-      await this.ensureConnected();
 
-      const result = await this.client.query(`
+      const result = await pool.query(`
         SELECT
           "providerState" as state,
           COUNT(*) as count,
@@ -120,23 +97,22 @@ export class ProvidersService {
 
   async getProviderById(id: string) {
     try {
-      await this.ensureConnected();
 
-      const result = await this.client.query(
+      const result = await pool.query(
         `SELECT
           id,
           COALESCE("providerNpi", id::text) as npi,
           COALESCE(CONCAT("providerFirstName", ' ', "providerLastName"), 'Unknown Provider') as name,
           specialty,
-          "nearestHospitalQualityRating" as qualityScore,
+          "nearestHospitalQualityRating" as "qualityScore",
           CONCAT("providerCity", ', ', "providerState") as location,
           "providerState" as state,
           "providerCity" as city,
           "providerZip" as zip,
           "providerAddress" as address,
           COALESCE("predictedStatus", 'Retain') as status,
-          ROUND("costPerService"::numeric, 2) as monthlyCost,
-          ROUND("driveTimeMinutesEst"::numeric, 1) as accessDriveTime,
+          ROUND("costPerService"::numeric, 2) as "monthlyCost",
+          ROUND("driveTimeMinutesEst"::numeric, 1) as "accessDriveTime",
           "totalBeneficiaries" as beneficiaries,
           "totalServices" as services,
           ROUND("servicesPerBeneficiary"::numeric, 2) as utilization,

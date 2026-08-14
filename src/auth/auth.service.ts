@@ -1,9 +1,25 @@
 import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/common';
-import { Client } from 'pg';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
+import { query } from '../database/db';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production';
+// Anyone who can read the source could forge tokens if the fallback secret
+// were used in a deployed environment, so fail fast instead of starting up
+// insecurely. Local development still works without any configuration.
+function resolveJwtSecret(): string {
+  const configured = process.env.JWT_SECRET?.trim();
+  if (configured) return configured;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'JWT_SECRET must be set in production. Generate one with: openssl rand -base64 48',
+    );
+  }
+
+  return 'dev-secret-change-in-production';
+}
+
+const JWT_SECRET = resolveJwtSecret();
 const JWT_EXPIRES_IN = '7d';
 
 export interface AuthUser {
@@ -15,16 +31,7 @@ export interface AuthUser {
 @Injectable()
 export class AuthService {
   private async runQuery(sql: string, params: any[] = []): Promise<any[]> {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
-    try {
-      await client.connect();
-      const result = await client.query(sql, params);
-      return result.rows;
-    } finally {
-      await client.end();
-    }
+    return query(sql, params);
   }
 
   private signToken(user: AuthUser): string {

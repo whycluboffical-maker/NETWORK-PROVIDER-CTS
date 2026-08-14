@@ -18,11 +18,13 @@ export default function LoginView({ onLogin }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
 
     if (!employeeId.trim() || !password.trim() || (mode === 'signup' && !name.trim())) {
       setError('Please fill in all required fields.');
@@ -31,11 +33,18 @@ export default function LoginView({ onLogin }) {
 
     setSubmitting(true);
     try {
-      const result =
-        mode === 'signin'
-          ? await login(employeeId.trim(), password)
-          : await register(employeeId.trim(), name.trim(), password);
-      onLogin(result.user, result.token);
+      if (mode === 'signin') {
+        const result = await login(employeeId.trim(), password);
+        onLogin(result.user, result.token);
+      } else {
+        await register(employeeId.trim(), name.trim(), password);
+        // Account created — send them to Sign In rather than logging them
+        // in automatically, so they confirm their credentials work.
+        setMode('signin');
+        setPassword('');
+        setName('');
+        setSuccess('Account created. Please sign in with your new employee ID and password.');
+      }
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally {
@@ -107,7 +116,7 @@ export default function LoginView({ onLogin }) {
               <div className="mb-6 flex items-center gap-2 bg-slate-100 rounded-xl p-1 w-fit">
                 <button
                   type="button"
-                  onClick={() => { setMode('signin'); setError(''); }}
+                  onClick={() => { setMode('signin'); setError(''); setSuccess(''); }}
                   className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
                     mode === 'signin' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
                   }`}
@@ -116,7 +125,7 @@ export default function LoginView({ onLogin }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('signup'); setError(''); }}
+                  onClick={() => { setMode('signup'); setError(''); setSuccess(''); }}
                   className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
                     mode === 'signup' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500'
                   }`}
@@ -190,6 +199,12 @@ export default function LoginView({ onLogin }) {
                     </button>
                   </div>
                 </div>
+
+                {success && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
+                    {success}
+                  </div>
+                )}
 
                 {error && (
                   <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">

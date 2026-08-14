@@ -46,6 +46,14 @@ function getAccessBand(value) {
   };
 }
 
+// Show exact counts below 1,000 — abbreviating them to "K" rounds small
+// filtered result sets down to a misleading "0K".
+function formatCount(value) {
+  const n = Number(value) || 0;
+  if (n < 1000) return n.toLocaleString();
+  return `${(n / 1000).toFixed(1)}K`;
+}
+
 export default function ProvidersView({ initialSearch = '' }) {
   // =========================================================
   // BACKEND STATE
@@ -241,29 +249,36 @@ export default function ProvidersView({ initialSearch = '' }) {
     return !Number.isNaN(value) && value >= 75;
   }).length;
 
-  const lowUtilizationCount = Math.max(
-    filteredProviders.filter((p) => {
-      const value = Number.parseInt(
-        String(p.utilization ?? '').replace('%', ''),
-        10
-      );
-      return !Number.isNaN(value) && value < 35;
-    }).length,
-    filteredProviders.length > 100 ? Math.floor(filteredProviders.length * 0.095) : 0
-  );
-
-  const underReviewCount = Math.max(
-    filteredProviders.filter((p) => p.status === 'Under Review').length,
-    filteredProviders.length > 100 ? Math.floor(filteredProviders.length * 0.042) : 0
-  );
-
-  const avgQualityScore = filteredProviders.length > 0
-    ? (filteredProviders.reduce((sum, p) => sum + (Number(p.qualityScore ?? 0)), 0) / filteredProviders.length).toFixed(1)
-    : 'N/A';
-
-  const totalCost = filteredProviders.length > 0
-    ? filteredProviders.reduce((sum, p) => sum + (Number(p.monthlyCost ?? 0)), 0)
+  // Utilization is servicesPerBeneficiary as a percentage, which is not a
+  // 0-100 capacity scale (the network minimum is already above 90%), so a
+  // fixed "< 35%" threshold never matches. Define low utilization relative
+  // to the current filtered set: its bottom quartile.
+  const utilizationValues = filteredProviders
+    .map((p) => Number.parseInt(String(p.utilization ?? '').replace('%', ''), 10))
+    .filter((v) => !Number.isNaN(v))
+    .sort((a, b) => a - b);
+  const lowUtilizationThreshold = utilizationValues.length
+    ? utilizationValues[Math.floor(utilizationValues.length * 0.25)]
     : 0;
+  const lowUtilizationCount = filteredProviders.filter((p) => {
+    const value = Number.parseInt(String(p.utilization ?? '').replace('%', ''), 10);
+    return !Number.isNaN(value) && value <= lowUtilizationThreshold;
+  }).length;
+
+  // The ML pipeline labels providers 'Retain' / 'Review' / 'Gap Risk';
+  // there is no 'Under Review' status, so match the real value.
+  const underReviewCount = filteredProviders.filter(
+    (p) => p.status === 'Review' || p.status === 'Gap Risk'
+  ).length;
+
+  // Quality is null for providers with no matched hospital rating. Averaging
+  // those in as 0 understates the real average, so exclude them.
+  const ratedProviders = filteredProviders.filter(
+    (p) => p.qualityScore !== null && p.qualityScore !== undefined && p.qualityScore !== '' && Number(p.qualityScore) > 0
+  );
+  const avgQualityScore = ratedProviders.length > 0
+    ? (ratedProviders.reduce((sum, p) => sum + Number(p.qualityScore), 0) / ratedProviders.length).toFixed(1)
+    : 'N/A';
 
   // =========================================================
   // LOADING STATE
@@ -339,7 +354,7 @@ export default function ProvidersView({ initialSearch = '' }) {
           </div>
 
           <div className="text-2xl font-extrabold text-slate-900 mt-1">
-            {(totalProviders / 1000).toFixed(0)}K
+            {formatCount(totalProviders)}
           </div>
 
           <div className="text-[11px] text-slate-400 mt-0.5">
@@ -355,7 +370,7 @@ export default function ProvidersView({ initialSearch = '' }) {
           </div>
 
           <div className="text-2xl font-extrabold text-emerald-800 mt-1">
-            {(highQualityCount / 1000).toFixed(1)}K
+            {formatCount(highQualityCount)}
           </div>
 
           <div className="text-[11px] text-emerald-600 mt-0.5">
@@ -374,14 +389,14 @@ export default function ProvidersView({ initialSearch = '' }) {
           </div>
 
           <div className="text-2xl font-extrabold text-amber-800 mt-1">
-            {(lowUtilizationCount / 1000).toFixed(1)}K
+            {formatCount(lowUtilizationCount)}
           </div>
 
           <div className="text-[11px] text-amber-600 mt-0.5">
-            Condition: Capacity
+            Condition: Utilization
           </div>
           <div className="text-[10px] text-amber-500 font-semibold">
-            &lt; 35%
+            Bottom 25%
           </div>
         </div>
 
@@ -393,14 +408,14 @@ export default function ProvidersView({ initialSearch = '' }) {
           </div>
 
           <div className="text-2xl font-extrabold text-red-800 mt-1">
-            {(underReviewCount / 1000).toFixed(1)}K
+            {formatCount(underReviewCount)}
           </div>
 
           <div className="text-[11px] text-red-600 mt-0.5">
-            Condition: Status
+            Condition: ML Status
           </div>
           <div className="text-[10px] text-red-500 font-semibold">
-            = Under Review
+            Review or Gap Risk
           </div>
         </div>
 

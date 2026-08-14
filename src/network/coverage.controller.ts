@@ -1,19 +1,15 @@
 import { Controller, Get } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 @Controller('network/coverage')
 export class CoverageController {
   @Get('map')
   async getCoverageMap() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
     try {
-      await client.connect();
 
       // Get provider data by state with detailed metrics
-      const result = await client.query(`
+      const result = await pool.query(`
         SELECT
           "providerState" as state,
           COUNT(*) as provider_count,
@@ -73,8 +69,6 @@ export class CoverageController {
     } catch (error) {
       console.error('Coverage error:', error.message);
       return { type: 'FeatureCollection', features: [] };
-    } finally {
-      await client.end();
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Controller, Post, Body } from '@nestjs/common';
 import { LlmService } from './services/llm.service';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 import { createAiGraph } from './graph/graph';
 
 const STATE_NAME_TO_CODE: Record<string, string> = {
@@ -59,6 +59,7 @@ export class AiController {
 
       return {
         ...result,
+        followUps: this.getFollowUps(questionType, message, context),
         status: 'ok',
         context
       };
@@ -114,6 +115,78 @@ export class AiController {
     return 'general';
   }
 
+  /**
+   * Suggest 2-3 next questions that move the conversation forward along the
+   * Data -> Analysis -> Why -> Optimization -> What-if -> Decision progression,
+   * rather than repeating the kind of question just asked.
+   */
+  private getFollowUps(questionType: string, message: string, context: any): string[] {
+    const byType: Record<string, string[]> = {
+      network_overview: [
+        'What are the top 3 network gaps?',
+        'Where can we reduce network cost?',
+        'Which providers should we review?',
+      ],
+      gap_analysis: [
+        'Why is access compliance low in Texas?',
+        'What happens if we add providers to the largest gap area?',
+        'Which providers should we review?',
+      ],
+      provider_review: [
+        'Which providers have poor quality but high utilization?',
+        'Where can we reduce network cost?',
+        'What happens if we remove the lowest-quality providers?',
+      ],
+      quality_utilization: [
+        'Where can we reduce network cost?',
+        'Which providers should we review?',
+        'What are the top 3 network gaps?',
+      ],
+      cost_analysis: [
+        'Where can we reduce network cost?',
+        'What happens if we add 50 providers?',
+        'What are the top 3 network gaps?',
+      ],
+      cost_reduction: [
+        "What's our current network cost?",
+        'Which providers have poor quality but high utilization?',
+        'What happens if we increase access to 99%?',
+      ],
+      what_if_scenario: [
+        'What are the top 3 network gaps?',
+        'Where can we reduce network cost?',
+        'Which providers should we review?',
+      ],
+      why_explain: [
+        'What are the top 3 network gaps?',
+        'What happens if we add providers to the largest gap area?',
+        'Which providers should we review?',
+      ],
+    };
+
+    const fallback = [
+      'What are the top 3 network gaps?',
+      'Which providers should we review?',
+      "What's our current network cost?",
+    ];
+
+    const suggestions = [...(byType[questionType] ?? fallback)];
+
+    // Two of the biggest states by provider count make a genuinely useful
+    // comparison prompt, and it exercises the state-comparison tool.
+    const [a, b] = (context?.topStates ?? []).slice(0, 2).map((s: any) => s.state);
+    const stateNames: Record<string, string> = {
+      CA: 'California', NY: 'New York', FL: 'Florida', TX: 'Texas', PA: 'Pennsylvania',
+    };
+    if (a && b && stateNames[a] && stateNames[b]) {
+      suggestions.push(`Compare ${stateNames[a]} and ${stateNames[b]}`);
+    }
+
+    // Don't suggest something the user effectively just asked.
+    const asked = message.toLowerCase().trim();
+    return suggestions.filter((s) => s.toLowerCase() !== asked).slice(0, 3);
+  }
+
   private extractState(message: string): string | null {
     const msg = message.toLowerCase();
     for (const [name, code] of Object.entries(STATE_NAME_TO_CODE)) {
@@ -127,16 +200,8 @@ export class AiController {
   }
 
   private async runQuery(sql: string, params: any[] = []): Promise<any[]> {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
-    try {
-      await client.connect();
-      const result = await client.query(sql, params);
-      return result.rows;
-    } finally {
-      await client.end();
-    }
+    const result = await pool.query(sql, params);
+    return result.rows;
   }
 
   private handleNetworkOverview(message: string, context: any) {
@@ -464,15 +529,11 @@ Answer in 2-4 concise sentences citing the specific numbers above.`;
   }
 
   private async getNetworkContext() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
 
     try {
-      await client.connect();
 
       const [summary, gaps, quality] = await Promise.all([
-        client.query(`
+        pool.query(`
           SELECT
             COUNT(*) as total,
             ROUND(SUM(CASE WHEN "accessWithin30min" = 1 THEN 1 ELSE 0 END)::numeric / COUNT(*) * 100, 1) as access_30min_pct,
@@ -480,12 +541,12 @@ Answer in 2-4 concise sentences citing the specific numbers above.`;
             ROUND(AVG("costPerService")::numeric, 2) as avg_cost_per_service
           FROM "ProviderNetworkOptimization"
         `),
-        client.query(`
+        pool.query(`
           SELECT COUNT(*) as gap_count
           FROM "ProviderNetworkOptimization"
           WHERE "driveTimeMinutesEst" > 30 OR "accessWithin30min" = 0
         `),
-        client.query(`
+        pool.query(`
           SELECT "providerState" as state, COUNT(*) as count
           FROM "ProviderNetworkOptimization"
           GROUP BY "providerState"
@@ -505,8 +566,6 @@ Answer in 2-4 concise sentences citing the specific numbers above.`;
     } catch (error) {
       console.error('Context error:', error);
       return null;
-    } finally {
-      await client.end();
     }
   }
 

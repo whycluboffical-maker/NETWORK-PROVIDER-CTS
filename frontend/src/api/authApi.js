@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3000';
+import { API_BASE_URL } from '../config';
 
 async function authRequest(endpoint, body) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {

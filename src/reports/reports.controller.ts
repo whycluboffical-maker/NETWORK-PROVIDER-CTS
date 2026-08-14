@@ -1,16 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
-import { Client } from 'pg';
+import { pool } from '../database/db';
 
 @Controller('reports')
 export class ReportsController {
   @Get('network-summary')
   async getNetworkSummary() {
-    const client = new Client({
-      connectionString: process.env.DATABASE_URL || 'postgresql://andrew@localhost:5432/cts_hackathon',
-    });
-
-    try {
-      await client.connect();
 
       const [
         networkResult,
@@ -20,7 +14,7 @@ export class ReportsController {
         gapsByStateResult,
         qualityByStateResult,
       ] = await Promise.all([
-        client.query(`
+        pool.query(`
           SELECT
             COUNT(*) as total,
             ROUND(SUM(CASE WHEN "accessWithin30min" = 1 THEN 1 ELSE 0 END)::numeric / COUNT(*) * 100, 1) as access_30min_pct,
@@ -30,7 +24,7 @@ export class ReportsController {
             COALESCE(SUM(CASE WHEN "driveTimeMinutesEst" > 30 OR "accessWithin30min" = 0 THEN "totalBeneficiaries" ELSE 0 END), 0) as members_at_risk
           FROM "ProviderNetworkOptimization"
         `),
-        client.query(`
+        pool.query(`
           SELECT
             COUNT(*) as total,
             ROUND(AVG("costPerService")::numeric, 2) as avg_cost,
@@ -39,7 +33,7 @@ export class ReportsController {
             COUNT(CASE WHEN "driveTimeMinutesEst" > 30 OR "accessWithin30min" = 0 THEN 1 END) as gap_count
           FROM "ProviderNetworkOptimization"
         `),
-        client.query(`
+        pool.query(`
           SELECT
             COUNT(*) as total,
             ROUND(AVG("costPerService")::numeric, 2) as avg_cost,
@@ -50,7 +44,7 @@ export class ReportsController {
           WHERE ("nearestHospitalQualityRating" >= 3.5 AND "driveTimeMinutesEst" <= 30)
             OR "nearestHospitalQualityRating" >= 4.0
         `),
-        client.query(`
+        pool.query(`
           SELECT
             COUNT(CASE WHEN "driveTimeMinutesEst" > 30 AND "nearestHospitalQualityRating" < 2 THEN 1 END) as add_count,
             COUNT(CASE WHEN "nearestHospitalQualityRating" >= 3.5 AND "driveTimeMinutesEst" <= 30 THEN 1 END) as retain_count,
@@ -58,7 +52,7 @@ export class ReportsController {
             COUNT(CASE WHEN "nearestHospitalQualityRating" < 2 THEN 1 END) as remove_count
           FROM "ProviderNetworkOptimization"
         `),
-        client.query(`
+        pool.query(`
           SELECT
             "providerState" as state,
             COUNT(*) as gap_count,
@@ -69,7 +63,7 @@ export class ReportsController {
           ORDER BY gap_count DESC
           LIMIT 10
         `),
-        client.query(`
+        pool.query(`
           SELECT "providerState" as state, ROUND(AVG("nearestHospitalQualityRating")::numeric, 2) as avg_quality, COUNT(*) as count
           FROM "ProviderNetworkOptimization"
           GROUP BY "providerState"
@@ -143,12 +137,5 @@ export class ReportsController {
         },
         status: 'ok',
       };
-    } finally {
-      try {
-        await client.end();
-      } catch (e) {
-        // ignore
-      }
-    }
   }
 }

@@ -13,6 +13,7 @@ import {
   Save,
 } from 'lucide-react';
 import { saveOptimizationRun } from '../../api/historyApi';
+import { API_BASE_URL } from '../../config';
 
 export default function OptimizationView() {
   // Constraints
@@ -30,6 +31,8 @@ export default function OptimizationView() {
   const [selectedTab, setSelectedTab] = useState('summary'); // summary, actions, explanations
   const [isSaving, setIsSaving] = useState(false);
   const [savedRunId, setSavedRunId] = useState(null);
+  const [isApplying, setIsApplying] = useState(false);
+  const [appliedRunId, setAppliedRunId] = useState(null);
 
   const saveToHistory = async () => {
     if (!results) return;
@@ -51,11 +54,80 @@ export default function OptimizationView() {
     }
   };
 
+  // "Apply" persists this run as the adopted plan for the network. It does
+  // not mutate live provider records (predictedStatus etc. stay as computed
+  // by the ML pipeline) — it records the decision in History, same as Save,
+  // but under a distinct label so it's identifiable as the chosen plan.
+  const applyScenario = async () => {
+    if (!results) return;
+    setIsApplying(true);
+    try {
+      const saved = await saveOptimizationRun(
+        { accessTarget, maxTravelMinutes, qualityThreshold, lowUtilization, strategy },
+        'Applied Scenario'
+      );
+      setAppliedRunId(saved.id);
+    } catch (error) {
+      console.error('Failed to apply scenario:', error);
+      alert('Failed to apply this scenario. Check console for details.');
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const exportReport = () => {
+    if (!results) return;
+    const rows = [
+      ['Provider Network Optimization Report'],
+      ['Generated', new Date().toLocaleString()],
+      ['Strategy', strategy],
+      [],
+      ['CONSTRAINTS'],
+      ['Access Target', `${results.constraints.accessTarget}%`],
+      ['Max Travel Time', `${results.constraints.maxTravelMinutes} min`],
+      ['Quality Threshold', results.constraints.qualityThreshold],
+      ['Low Utilization Flag', `${results.constraints.lowUtilization}%`],
+      [],
+      ['CURRENT VS RECOMMENDED'],
+      ['Metric', 'Current', 'Recommended'],
+      ['Providers', results.current.providers, results.recommended.providers],
+      ['Cost ($M)', results.current.cost, results.recommended.cost],
+      ['Access Coverage (%)', results.current.access, results.recommended.access],
+      ['Quality Score', results.current.quality, results.recommended.quality],
+      ['30-Min Access (%)', results.current.access30min, results.recommended.access30min],
+      ['Network Gaps', results.current.gaps, results.recommended.gaps],
+      ['Cost Reduction %', '', results.costReductionPercent],
+      [],
+      ['PROVIDER ACTIONS'],
+      ['Action', 'Count'],
+      ['Add', results.actions.add],
+      ['Retain', results.actions.retain],
+      ['Review', results.actions.review],
+      ['Remove', results.actions.remove],
+    ];
+    const csvContent = rows
+      .map((row) => row.map((cell) => {
+        const str = String(cell ?? '');
+        return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+      }).join(','))
+      .join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `optimization-report-${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   // Call real optimization API
   const runOptimization = async () => {
     setIsRunning(true);
     setResults(null);
     setSavedRunId(null);
+    setAppliedRunId(null);
 
     try {
       const params = new URLSearchParams({
@@ -66,7 +138,7 @@ export default function OptimizationView() {
         strategy: strategy,
       });
 
-      const response = await fetch(`http://localhost:3000/optimization?${params}`);
+      const response = await fetch(`${API_BASE_URL}/optimization?${params}`);
       const data = await response.json();
 
       setResults({
@@ -460,8 +532,12 @@ export default function OptimizationView() {
 
           {/* Action Buttons */}
           <div className="flex gap-3">
-            <button className="flex-1 bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">
-              Apply Scenario
+            <button
+              onClick={applyScenario}
+              disabled={isApplying || appliedRunId !== null}
+              className="flex-1 bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed transition"
+            >
+              {appliedRunId !== null ? 'Scenario Applied' : isApplying ? 'Applying...' : 'Apply Scenario'}
             </button>
             <button
               onClick={saveToHistory}
@@ -471,7 +547,10 @@ export default function OptimizationView() {
               <Save className="w-5 h-5" />
               {savedRunId !== null ? 'Saved to History' : isSaving ? 'Saving...' : 'Save to History'}
             </button>
-            <button className="flex-1 bg-slate-200 text-slate-900 font-bold py-3 rounded-lg hover:bg-slate-300 transition flex items-center justify-center gap-2">
+            <button
+              onClick={exportReport}
+              className="flex-1 bg-slate-200 text-slate-900 font-bold py-3 rounded-lg hover:bg-slate-300 transition flex items-center justify-center gap-2"
+            >
               <Download className="w-5 h-5" />
               Export Report
             </button>
