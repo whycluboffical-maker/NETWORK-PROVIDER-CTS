@@ -3,9 +3,9 @@
 Provider Network Optimization platform — what the app needs to run outside a
 developer laptop. Written for whoever provisions the cloud infrastructure.
 
-The application code is deployment-ready as described below. Infrastructure
-(networking, IAM, container orchestration, RDS provisioning) is **not** in this
-repo — see [Not included](#not-included).
+The application code is deployment-ready and containerised (§7), with CI on
+every push (§8). Infrastructure itself — networking, IAM, cluster and RDS
+provisioning — is not in this repo (§9).
 
 ---
 
@@ -19,7 +19,7 @@ repo — see [Not included](#not-included).
 | **Ollama + qwen3:8b** | AI chatbot only | Optional. Needs a GPU host — see §6 |
 
 The FastAPI service in `ml-service/` is **not** called by the running
-application and does not need deploying. See §7.
+application and does not need deploying.
 
 ---
 
@@ -156,20 +156,76 @@ CPU-only inference technically works but is far too slow for interactive use.
 
 ---
 
-## 7. Not included
+## 7. Containers
 
-These are genuinely absent from this repo — no Dockerfile exists, and no
-infrastructure-as-code:
+| File | Purpose |
+|---|---|
+| `Dockerfile` | Backend. Multi-stage; runtime image carries only production deps and compiled output. Runs as non-root, `dumb-init` as PID 1 so SIGTERM reaches Node and shutdown hooks fire. |
+| `frontend/Dockerfile` | Frontend. Builds the Vite bundle, serves it with nginx. |
+| `frontend/nginx.conf` | SPA fallback to `index.html`, immutable caching for hashed assets, no-cache on `index.html`. |
+| `docker-compose.yml` | Full stack locally — Postgres, backend, frontend. |
+| `.dockerignore` | Keeps the ~145MB of CSV/model artifacts out of every image layer. |
 
-- Dockerfiles / `docker-compose.yml`
-- CI/CD pipeline
-- Terraform / CDK / CloudFormation
-- Reverse proxy config
-- Log aggregation, metrics, alerting
+### Local stack
+
+```bash
+docker compose up --build
+# Frontend  http://localhost:8080
+# Backend   http://localhost:3000
+```
+
+First run only, load the dataset into the container's database:
+
+```bash
+docker compose exec -T db pg_restore -U postgres -d cts_hackathon \
+  --no-owner --no-privileges < data/db-dump/cts_hackathon.dump
+```
+
+### Building for a registry
+
+```bash
+# Backend
+docker build -t <registry>/cts-backend:latest .
+
+# Frontend — the API URL is baked in at build time and cannot be changed later
+docker build -t <registry>/cts-frontend:latest \
+  --build-arg VITE_API_BASE_URL=https://api.your-domain.com \
+  ./frontend
+```
+
+> The frontend image is environment-specific because of that build arg. A build
+> pointed at staging cannot be promoted to production unchanged — rebuild it.
+
+### Ports and health
+
+| Service | Port | Health endpoint |
+|---|---|---|
+| Backend | 3000 | `/health`, `/ready` |
+| Frontend | 80 | `/` |
 
 ---
 
-## 8. Known limitations before going live
+## 8. CI
+
+`.github/workflows/ci.yml` runs on every push and PR to `main`:
+
+- **Backend** — `tsc --noEmit`, `jest`, `nest build`
+- **Frontend** — `npm run build`
+- **Docker** — both images build (not pushed), with layer caching
+
+It does not deploy. Wiring it to push images to ECR is the natural next step.
+
+---
+
+## 9. Still not included
+
+- Terraform / CDK / CloudFormation
+- Log aggregation, metrics, alerting
+- Automated deployment (CI builds images but does not publish them)
+
+---
+
+## 10. Known limitations before going live
 
 Detail for each is in `FINAL_AUDIT_REPORT.md`.
 
@@ -184,7 +240,7 @@ Detail for each is in `FINAL_AUDIT_REPORT.md`.
 
 ---
 
-## 9. Pre-deploy checklist
+## 11. Pre-deploy checklist
 
 - [ ] `JWT_SECRET` generated and stored in a secrets manager (never committed)
 - [ ] `DATABASE_URL` points at the managed database; `DB_SSL=true`
@@ -195,4 +251,4 @@ Detail for each is in `FINAL_AUDIT_REPORT.md`.
 - [ ] `instances × DB_POOL_MAX` < database connection limit
 - [ ] Load balancer health check on `/health`, SPA fallback to `index.html`
 - [ ] Decision made on the chatbot (§6)
-- [ ] Decision made on §8 authentication and payload items
+- [ ] Decision made on §10 authentication and payload items

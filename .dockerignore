@@ -1,0 +1,41 @@
+# Dependencies — reinstalled inside the image
+node_modules
+frontend/node_modules
+ml-service/venv
+
+# Build output — regenerated during the image build
+dist
+frontend/dist
+generated/prisma
+
+# Large data + model artifacts. These are NOT needed to run the app and would
+# add ~145MB to every image layer. The database is restored from a dump at
+# deploy time instead (see DEPLOYMENT.md §5).
+*.csv
+*.pkl
+data/
+*.zip
+
+# Local environment / secrets — injected at runtime, never baked into an image
+.env
+.env.*
+!.env.example
+
+# Git and tooling
+.git
+.gitignore
+.github
+.claude
+.agents
+.windsurf
+coverage
+*.log
+
+# Editor
+.vscode
+.idea
+.DS_Store
+
+# Docs — not needed at runtime
+*.md
+!README.md
