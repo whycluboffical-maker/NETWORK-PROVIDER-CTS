@@ -4,7 +4,8 @@
       "Read(//Users/andrew/backend/**)",
       "Read(//Users/andrew/toast/**)",
       "Read(//Users/andrew/ARVIONAWEB/**)",
-      "Bash(npx tsx *)"
+      "Bash(npx tsx *)",
+      "Bash(git check-ignore *)"
     ]
   }
 }

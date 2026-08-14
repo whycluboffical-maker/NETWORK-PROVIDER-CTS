@@ -88,28 +88,54 @@ pool), so allow a shutdown grace period of ~30s.
 
 ## 5. Database setup
 
-The schema is **not** currently created by Prisma migrations — the live schema
-has drifted from `prisma/migrations/`, and running `prisma migrate deploy`
-against it is not safe. See `FINAL_AUDIT_REPORT.md` §14.
+The schema is **not** created by Prisma migrations — the live schema has
+drifted from `prisma/migrations/`, and running `prisma migrate deploy` against
+it is not safe. See `FINAL_AUDIT_REPORT.md` §14.
 
-For a fresh environment, either:
+**Restore from the bundled dump instead.** `data/db-dump/cts_hackathon.dump`
+(27MB, custom format) is committed to this repo and contains the full seeded
+dataset: 210,000 provider rows, the `User` and `OptimizationRun` tables, and
+all indexes.
 
-- **(a)** Dump and restore from the working database:
-  ```bash
-  pg_dump "$SOURCE_DATABASE_URL" -Fc -f network.dump
-  pg_restore -d "$TARGET_DATABASE_URL" network.dump
-  ```
-- **(b)** Reconcile the Prisma migration history first (requires a backup and a
-  deliberate squash/baseline), then `prisma migrate deploy`.
+```bash
+# 1. Create an empty database on the target instance
+createdb -h "$RDS_HOST" -U "$RDS_USER" cts_hackathon
+# (or: psql -h "$RDS_HOST" -U "$RDS_USER" -d postgres -c 'CREATE DATABASE cts_hackathon;')
 
-**(a) is the recommended path for now.** The dataset is ~210,000 provider rows.
+# 2. Restore
+pg_restore \
+  -h "$RDS_HOST" -U "$RDS_USER" -d cts_hackathon \
+  --no-owner --no-privileges \
+  data/db-dump/cts_hackathon.dump
 
-### Data files are not in the repo
+# 3. Verify — expect 210000
+psql -h "$RDS_HOST" -U "$RDS_USER" -d cts_hackathon \
+  -c 'SELECT COUNT(*) FROM "ProviderNetworkOptimization";'
+```
 
-`provider_network_200k_dataset.csv` (75MB), `final_model_200k.pkl` (31MB) and
-`detailed_predictions_200k.csv` (8MB) are intentionally excluded from git.
-Store them in S3 and download them where needed — they are only required for
-re-running the ML pipeline (`ml-service/`), **not** for serving the app.
+`--no-owner --no-privileges` matters: the dump was taken by a local role that
+will not exist on RDS, and without these flags the restore emits ownership
+errors.
+
+To regenerate the dump after changing data locally:
+
+```bash
+pg_dump "$DATABASE_URL" -Fc -f data/db-dump/cts_hackathon.dump
+```
+
+### What is NOT in the repo
+
+These are excluded because they are large and only needed to **re-train** the
+ML model, not to deploy or run the app. Keep them in S3 if required:
+
+| File | Size | Purpose |
+|---|---|---|
+| `provider_network_200k_dataset.csv` | 75MB | Raw input for `ml-service/model.py` |
+| `final_model_200k.pkl` | 31MB | Trained RandomForest artifact |
+| `detailed_predictions_200k.csv` | 8MB | Model output (already loaded into the dump) |
+
+The database dump already contains the ML predictions these files produce, so
+a normal deployment does not need any of them.
 
 ---
 

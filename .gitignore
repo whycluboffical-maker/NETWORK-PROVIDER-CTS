@@ -9,14 +9,18 @@ ml-service/venv
 **/__pycache__
 *.pyc
 
-# Large data + model artifacts — keep these in object storage (S3), not git.
-# See DEPLOYMENT.md §5. They are only needed to re-run the ML pipeline,
-# not to serve the application.
+# Large raw data + model artifacts — keep these in object storage (S3), not
+# git. See DEPLOYMENT.md §5. They are only needed to re-run the ML training
+# pipeline, not to deploy or serve the application.
 *.csv
 *.pkl
 data/ml-models/
 data/optimized-networks/
 frontend/Provider_Network_Dashboard_VSCode.zip
+
+# The compressed database dump IS tracked — it is what a new environment
+# restores from to get the seeded 210K-row dataset. See DEPLOYMENT.md §5.
+!data/db-dump/cts_hackathon.dump
 
 # Logs
 logs
