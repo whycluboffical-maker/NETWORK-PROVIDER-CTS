@@ -1,51 +1,41 @@
-# Node modules — reinstalled inside the image
+# Dependencies — reinstalled inside the image
 node_modules
+frontend/node_modules
+ml-service/venv
 
-# Compiled output — rebuilt inside the image
+# Build output — regenerated during the image build
 dist
-.dist
+frontend/dist
+generated/prisma
 
-# Frontend — served from S3/CloudFront, not from the backend container
-frontend
+# Large data + model artifacts. These are NOT needed to run the app and would
+# add ~145MB to every image layer. The database is restored from a dump at
+# deploy time instead (see DEPLOYMENT.md §5).
+*.csv
+*.pkl
+data/
+*.zip
 
-# ML service — standalone Python project, not part of the NestJS container
-ml-service
-
-# Prisma generated client — regenerated if needed at runtime
-generated
-
-# Data files — DB is restored separately on RDS, not baked into the image
-data
-
-# Test files — not needed in production image
-test
-coverage
-
-# Git
-.git
-.gitignore
-
-# Editor / IDE
-.vscode
-.idea
-.windsurf
-.claude
-.agents
-
-# Environment files — secrets are injected via App Runner env vars
+# Local environment / secrets — injected at runtime, never baked into an image
 .env
 .env.*
 !.env.example
 
-# Logs
+# Git and tooling
+.git
+.gitignore
+.github
+.claude
+.agents
+.windsurf
+coverage
 *.log
-logs
 
-# OS artifacts
+# Editor
+.vscode
+.idea
 .DS_Store
-Thumbs.db
 
-# Large data artifacts (excluded by .gitignore too, but explicit here)
-*.csv
-*.pkl
-*.dump
+# Docs — not needed at runtime
+*.md
+!README.md

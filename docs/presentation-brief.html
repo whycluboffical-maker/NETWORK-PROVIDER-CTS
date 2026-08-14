@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI & Data Layer Brief</title>
+<style>
+  :root {
+    --paper: #fbfcfd;
+    --surface: #ffffff;
+    --surface-sunk: #f2f5f7;
+    --ink: #10151c;
+    --ink-soft: #46525f;
+    --ink-faint: #6b7885;
+    --rule: #dde4ea;
+    --rule-strong: #c3cfd8;
+    --accent: #0d7d8c;
+    --accent-soft: #e4f2f4;
+    --warn: #a06207;
+    --warn-soft: #fbf0dd;
+    --crit: #a3342c;
+    --crit-soft: #fbe8e6;
+    --good: #1d6b4f;
+    --good-soft: #e3f2ea;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0d1116;
+      --surface: #151b22;
+      --surface-sunk: #1b232b;
+      --ink: #e8edf2;
+      --ink-soft: #a8b6c2;
+      --ink-faint: #7d8b98;
+      --rule: #26313b;
+      --rule-strong: #38454f;
+      --accent: #4bb8c7;
+      --accent-soft: #103038;
+      --warn: #d69b3f;
+      --warn-soft: #33260f;
+      --crit: #e2776c;
+      --crit-soft: #351916;
+      --good: #58b78c;
+      --good-soft: #122c21;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #0d1116;
+    --surface: #151b22;
+    --surface-sunk: #1b232b;
+    --ink: #e8edf2;
+    --ink-soft: #a8b6c2;
+    --ink-faint: #7d8b98;
+    --rule: #26313b;
+    --rule-strong: #38454f;
+    --accent: #4bb8c7;
+    --accent-soft: #103038;
+    --warn: #d69b3f;
+    --warn-soft: #33260f;
+    --crit: #e2776c;
+    --crit-soft: #351916;
+    --good: #58b78c;
+    --good-soft: #122c21;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 28px 96px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  @media (min-width: 940px) {
+    .wrap {
+      grid-template-columns: 178px minmax(0, 1fr);
+      column-gap: 48px;
+      padding-right: 40px;
+    }
+  }
+
+  /* ---- masthead ---- */
+  header.mast {
+    grid-column: 1 / -1;
+    padding: 56px 0 30px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 40px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.1rem, 5vw, 3.1rem);
+    line-height: 1.08;
+    font-weight: 600;
+    margin: 0 0 16px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  .standfirst {
+    font-size: 1.06rem;
+    color: var(--ink-soft);
+    max-width: 60ch;
+    margin: 0;
+  }
+
+  /* ---- side rail ---- */
+  nav.rail { display: none; }
+  @media (min-width: 940px) {
+    nav.rail {
+      display: block;
+      position: sticky;
+      top: 28px;
+      align-self: start;
+      padding-top: 4px;
+    }
+    nav.rail ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    nav.rail a {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-faint);
+      text-decoration: none;
+      display: block;
+      line-height: 1.4;
+      border-left: 2px solid var(--rule);
+      padding-left: 11px;
+    }
+    nav.rail a:hover, nav.rail a:focus-visible {
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+  }
+
+  main { min-width: 0; }
+
+  section { margin-bottom: 56px; scroll-margin-top: 24px; }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.65rem;
+    font-weight: 600;
+    margin: 0 0 6px;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .sec-note {
+    color: var(--ink-faint);
+    font-size: 0.9rem;
+    margin: 0 0 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 {
+    font-family: var(--sans);
+    font-size: 0.83rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 30px 0 12px;
+  }
+  p { margin: 0 0 14px; max-width: 68ch; }
+  strong { font-weight: 650; color: var(--ink); }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.855em;
+    background: var(--surface-sunk);
+    padding: 0.12em 0.36em;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  /* ---- pills ---- */
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-weight: 600;
+    vertical-align: 2px;
+    white-space: nowrap;
+  }
+  .p-real { background: var(--good-soft); color: var(--good); }
+  .p-part { background: var(--warn-soft); color: var(--warn); }
+  .p-gap  { background: var(--crit-soft); color: var(--crit); }
+
+  /* ---- stat strip ---- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 0 0 8px;
+  }
+  .stat { background: var(--surface); padding: 15px 16px; }
+  .stat dt {
+    font-size: 10.5px;
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 5px;
+  }
+  .stat dd {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .stat .sub { font-size: 11px; color: var(--ink-faint); font-family: var(--sans); font-weight: 400; margin-top: 3px; }
+
+  /* ---- flow ---- */
+  .flow {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 4px 0;
+    margin: 0 0 18px;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 14px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .step:last-child { border-bottom: none; }
+  .step-n {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    padding-top: 3px;
+  }
+  .step-b strong { display: block; margin-bottom: 2px; font-size: 0.95rem; }
+  .step-b span { font-size: 0.88rem; color: var(--ink-soft); }
+
+  /* ---- table ---- */
+  .tw { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; background: var(--surface); }
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--rule-strong);
+    background: var(--surface-sunk);
+    white-space: nowrap;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.84rem; white-space: nowrap; }
+
+  /* ---- callout ---- */
+  .call {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 15px 18px;
+    border-radius: 0 5px 5px 0;
+    margin: 0 0 18px;
+  }
+  .call.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .call.crit { border-left-color: var(--crit); background: var(--crit-soft); }
+  .call p:last-child { margin-bottom: 0; }
+  .call .lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 6px;
+    color: var(--accent);
+  }
+  .call.warn .lbl { color: var(--warn); }
+  .call.crit .lbl { color: var(--crit); }
+
+  /* ---- say-this ---- */
+  .say {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 18px 20px;
+    margin: 0 0 14px;
+  }
+  .say .q {
+    font-family: var(--sans);
+    font-weight: 650;
+    font-size: 0.95rem;
+    margin: 0 0 9px;
+    color: var(--ink);
+  }
+  .say .a { margin: 0; color: var(--ink-soft); font-size: 0.93rem; }
+  .say .a em { color: var(--ink); font-style: italic; }
+
+  ul.tight { margin: 0 0 16px; padding-left: 19px; }
+  ul.tight li { margin-bottom: 7px; color: var(--ink-soft); max-width: 66ch; }
+  ul.tight li strong { color: var(--ink); }
+
+  .kicker {
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    color: var(--ink);
+    border-left: 3px solid var(--ink);
+    padding-left: 16px;
+    margin: 0 0 20px;
+    max-width: 58ch;
+  }
+
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <p class="eyebrow">Presentation brief · Provider Network Optimization</p>
+    <h1>The AI &amp; Data Layer</h1>
+    <p class="standfirst">Everything behind the two parts you're presenting — what the data actually is, how the assistant answers a question, and exactly where the honest limits are so nothing catches you out in Q&amp;A.</p>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <ol>
+      <li><a href="#minute">The 60-second version</a></li>
+      <li><a href="#shape">System shape</a></li>
+      <li><a href="#data">Part 1 — The database</a></li>
+      <li><a href="#pipeline">How the data was built</a></li>
+      <li><a href="#ai">Part 2 — The AI</a></li>
+      <li><a href="#tools">The five tools</a></li>
+      <li><a href="#ml">The ML model</a></li>
+      <li><a href="#limits">Honest limits</a></li>
+      <li><a href="#qa">Likely questions</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section id="minute">
+      <h2>The 60-second version</h2>
+      <p class="sec-note">If you only get one minute, say this.</p>
+      <p class="kicker">We built a decision-support platform for healthcare provider networks on 210,000 real CMS provider records. Every number on screen is computed live from Postgres — and the AI assistant answers questions by querying that same database, so it reports real figures rather than generating plausible-sounding ones.</p>
+      <dl class="stats">
+        <div class="stat"><dt>Providers</dt><dd>210,000</dd><div class="sub">real CMS records</div></div>
+        <div class="stat"><dt>States</dt><dd>60</dd><div class="sub">incl. territories</div></div>
+        <div class="stat"><dt>Specialties</dt><dd>106</dd></div>
+        <div class="stat"><dt>30-min access</dt><dd>98.2%</dd><div class="sub">target ≥95%</div></div>
+        <div class="stat"><dt>Avg quality</dt><dd>3.36</dd><div class="sub">out of 5</div></div>
+        <div class="stat"><dt>Access gaps</dt><dd>3,883</dd><div class="sub">providers</div></div>
+      </dl>
+    </section>
+
+    <section id="shape">
+      <h2>System shape</h2>
+      <p class="sec-note">Enough to place your two parts in context.</p>
+      <div class="flow">
+        <div class="step"><div class="step-n">01</div><div class="step-b"><strong>React + Vite frontend</strong><span>Dashboard, coverage map, optimizer, reports, alerts, chatbot.</span></div></div>
+        <div class="step"><div class="step-n">02</div><div class="step-b"><strong>NestJS backend — 10 modules</strong><span>Providers, Network, Optimization, Dashboard, Alerts, Analytics, Reports, Auth, ML, AI.</span></div></div>
+        <div class="step"><div class="step-n">03</div><div class="step-b"><strong>PostgreSQL — 210,000 rows</strong><span>Single source of truth. Every KPI is a live SQL aggregate, not a stored constant.</span></div></div>
+        <div class="step"><div class="step-n">04</div><div class="step-b"><strong>Qwen 3:8B via Ollama</strong><span>Runs locally. Only used for phrasing answers and open-ended reasoning — never for producing numbers.</span></div></div>
+      </div>
+      <div class="call">
+        <span class="lbl">The line worth landing</span>
+        <p>The AI never invents a figure. It calls a tool, the tool runs SQL, and the model is handed the real result and asked only to explain it. That's the difference between a demo that sounds smart and one you can trust.</p>
+      </div>
+    </section>
+
+    <section id="data">
+      <h2>Part 1 — The database</h2>
+      <p class="sec-note">Your first half. What's stored, why it's shaped this way.</p>
+
+      <h3>Three tables</h3>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Table</th><th>Size</th><th>Indexes</th><th>Holds</th></tr></thead>
+          <tbody>
+            <tr><td><code>ProviderNetworkOptimization</code></td><td class="num">162 MB</td><td class="num">9</td><td>The 210,000 providers — location, specialty, cost, utilization, drive time, quality, ML prediction</td></tr>
+            <tr><td><code>OptimizationRun</code></td><td class="num">48 kB</td><td class="num">2</td><td>Saved optimizer scenarios — settings used plus the resulting network snapshot</td></tr>
+            <tr><td><code>User</code></td><td class="num">64 kB</td><td class="num">3</td><td>Employee ID, bcrypt password hash</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Why nine indexes</h3>
+      <p>Every screen filters on the same handful of columns — state, access flag, quality, cost, drive time, specialty, predicted status. Those are exactly the nine indexed columns. Without them, each dashboard load would be a full scan of 210,000 rows.</p>
+
+      <h3>Two design decisions worth defending</h3>
+      <ul class="tight">
+        <li><strong>Raw SQL at runtime, not an ORM.</strong> Nearly every query is an aggregate — <code>COUNT</code>, <code>AVG</code>, <code>GROUP BY</code>, percentiles. Those are far clearer and faster written directly than expressed through an ORM. Prisma defines the schema; queries are hand-written SQL, always parameterized, so there's no injection risk.</li>
+        <li><strong>One shared connection pool.</strong> Originally every request opened its own database connection and closed it. That's fine on a laptop and fatal on managed Postgres — it exhausts the connection limit. Now a single pool serves everything: <strong>30 concurrent requests use 10 connections instead of 30</strong>, verified under load.</li>
+      </ul>
+
+      <div class="call">
+        <span class="lbl">Good detail to drop</span>
+        <p>The whole database ships as a 27 MB compressed dump in the repo, so a fresh environment restores the complete seeded dataset in one command — no CSV re-import, no rebuild.</p>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <h2>How the data was built</h2>
+      <p class="sec-note">Two real public CMS datasets, joined geographically.</p>
+      <div class="flow">
+        <div class="step"><div class="step-n">01</div><div class="step-b"><strong>Two CMS sources</strong><span>Hospital General Information (quality ratings) + Medicare Physician &amp; Other Practitioners (providers, cost, utilization). Both public, both real — nothing synthetic.</span></div></div>
+        <div class="step"><div class="step-n">02</div><div class="step-b"><strong>Geocoding</strong><span>Every provider and hospital ZIP mapped to real coordinates from an offline ZIP-centroid reference.</span></div></div>
+        <div class="step"><div class="step-n">03</div><div class="step-b"><strong>Cleaning</strong><span>Military/APO addresses (AA, AE, AP) removed — they have no domestic centroid and would corrupt every distance calculation.</span></div></div>
+        <div class="step"><div class="step-n">04</div><div class="step-b"><strong>Spatial join</strong><span>A BallTree haversine search matches each provider to their nearest real hospital, which is where their quality rating comes from.</span></div></div>
+        <div class="step"><div class="step-n">05</div><div class="step-b"><strong>Derived metrics</strong><span>Cost per service, payment and services per beneficiary, drive time, and the 30-minute access flag.</span></div></div>
+      </div>
+
+      <div class="call warn">
+        <span class="lbl">Know this before you're asked</span>
+        <p>Drive time is an <strong>estimate, not routed navigation</strong>. It's straight-line distance divided by an assumed speed that varies by how rural the area is — 25 mph metro, 35 micropolitan, 45 rural. There's no live routing engine, so road networks and traffic aren't modelled.</p>
+        <p>Say it plainly if asked. It's a documented, defensible engineering choice — and volunteering it reads far better than being caught by it.</p>
+      </div>
+    </section>
+
+    <section id="ai">
+      <h2>Part 2 — The AI</h2>
+      <p class="sec-note">Your second half. The key insight is that there are two paths.</p>
+
+      <p>A question arrives and gets routed down one of two paths depending on whether we recognise it.</p>
+
+      <div class="flow">
+        <div class="step"><div class="step-n">01</div><div class="step-b"><strong>Question arrives</strong><span>e.g. "What are the top 3 network gaps?"</span></div></div>
+        <div class="step"><div class="step-n">02</div><div class="step-b"><strong>Intent detection</strong><span>Matches against nine known question types — overview, gaps, cost, review, quality, what-if, why, and so on.</span></div></div>
+        <div class="step"><div class="step-n">03</div><div class="step-b"><strong>Fast path — recognised</strong><span>Runs SQL directly and returns structured data the UI renders as cards or tables. <strong>Under 100 ms, no LLM involved at all.</strong></span></div></div>
+        <div class="step"><div class="step-n">04</div><div class="step-b"><strong>Reasoning path — novel</strong><span>Hands off to LangGraph: the model picks a tool, the tool runs real SQL, and the model writes the answer from those results.</span></div></div>
+        <div class="step"><div class="step-n">05</div><div class="step-b"><strong>Follow-ups</strong><span>Each answer suggests the next useful question, moving the user from data toward a decision.</span></div></div>
+      </div>
+
+      <div class="call">
+        <span class="lbl">Why two paths and not one</span>
+        <p>The common questions are the ones judges will actually ask in a demo — those need to be instant and identical every time, so they never touch the model. The reasoning path exists for everything we didn't anticipate. You get reliability where it matters and flexibility where you need it.</p>
+      </div>
+
+      <h3>The LangGraph loop</h3>
+      <p>Three nodes: <strong>route</strong> (which tool answers this?) → <strong>execute</strong> (run its SQL) → <strong>respond</strong> (explain the real result). The model is explicitly told never to invent numbers, and it only ever sees genuine query output.</p>
+
+      <div class="call warn">
+        <span class="lbl">A real engineering detail — this one impresses</span>
+        <p>Small local models are inconsistent about tool arguments. Qwen would correctly choose <code>compare_states</code> and correctly extract "California" and "Texas", but label them <code>state1</code>/<code>state2</code> instead of the schema's <code>stateA</code>/<code>stateB</code> — so the call failed.</p>
+        <p>Fixed two ways: the prompt now lists exact argument names, and if a call still fails validation, the arguments are positionally remapped and retried. Generic, so it protects every tool rather than patching one.</p>
+      </div>
+    </section>
+
+    <section id="tools">
+      <h2>The five tools</h2>
+      <p class="sec-note">Each one is real SQL against the live database.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Tool</th><th>Answers</th><th>Returns</th></tr></thead>
+          <tbody>
+            <tr><td><code>get_network_overview</code></td><td>"How's the network doing?"</td><td>Totals, access %, quality, cost, gap count</td></tr>
+            <tr><td><code>get_gap_analysis</code></td><td>"Where are the worst gaps?"</td><td>States ranked by gap count</td></tr>
+            <tr><td><code>get_providers_for_review</code></td><td>"Who should we review?"</td><td>Providers failing quality or access thresholds</td></tr>
+            <tr><td><code>get_cost_analysis</code></td><td>"What's it costing us?"</td><td>Current vs. optimized cost, projected savings</td></tr>
+            <tr><td><code>compare_states</code></td><td>"California vs Texas?"</td><td>Side-by-side on five metrics</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="call">
+        <span class="lbl">Worth demoing live</span>
+        <p>Ask it to compare California and Texas. It returns real figures — CA has 17,087 providers at 99.1% access; TX has 13,883 at 97.9% but 299 gaps against California's 166. Every one of those numbers came out of Postgres a moment earlier.</p>
+      </div>
+    </section>
+
+    <section id="ml">
+      <h2>The ML model</h2>
+      <p class="sec-note">Adjacent to your part, but you will get asked.</p>
+
+      <p>A RandomForest classifier (200 trees, depth 12, balanced class weights) sorts every provider into <strong>Retain</strong>, <strong>Review</strong>, or <strong>Gap Risk</strong> from twelve features — specialty, rural/urban class, beneficiaries, services, cost, utilization, distance, drive time, and hospital quality.</p>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Classification</th><th>Providers</th><th>Share</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill p-real">Retain</span></td><td class="num">182,338</td><td class="num">86.8%</td><td>Meets access, cost and quality bars</td></tr>
+            <tr><td><span class="pill p-part">Review</span></td><td class="num">23,709</td><td class="num">11.3%</td><td>High cost or low quality — needs a human look</td></tr>
+            <tr><td><span class="pill p-gap">Gap Risk</span></td><td class="num">3,953</td><td class="num">1.9%</td><td>Outside the 30-minute access window</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="call warn">
+        <span class="lbl">Two caveats — own them, don't hide them</span>
+        <p><strong>1. The labels are rule-derived.</strong> CMS publishes no ground truth for "should this provider stay in the network," so the target was built from access, cost and quality thresholds. The model therefore largely re-derives that rule rather than discovering independent signal. This limitation is written into the training script itself.</p>
+        <p><strong>2. Predictions cover 36% of rows.</strong> 75,543 of 210,000 providers carry real model output. The rest are missing <code>distanceToNearestHospitalMiles</code> in the source data, and rather than guess, those rows were left unscored.</p>
+      </div>
+
+      <p>If someone presses on why the coverage isn't higher: filling it requires re-running the pipeline against the original CMS source files, which aren't in the repo. That's a data-completeness limit, not a modelling failure — and leaving the gap visible is more honest than fabricating predictions to fill it.</p>
+    </section>
+
+    <section id="limits">
+      <h2>Honest limits</h2>
+      <p class="sec-note">Say these before someone finds them. Every one has a reason.</p>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Area</th><th>Status</th><th>Where it stands</th></tr></thead>
+          <tbody>
+            <tr><td>Network adequacy compliance</td><td><span class="pill p-real">Real</span></td><td>Computed live in three independent places, all agreeing</td></tr>
+            <tr><td>Cost modelling</td><td><span class="pill p-real">Real</span></td><td>Genuine arithmetic on live aggregates, nothing hardcoded</td></tr>
+            <tr><td>AI grounding</td><td><span class="pill p-real">Real</span></td><td>Every figure originates in SQL</td></tr>
+            <tr><td>Geographic access</td><td><span class="pill p-part">Partial</span></td><td>Real coordinates and spatial join; drive time estimated, not routed</td></tr>
+            <tr><td>ML predictions</td><td><span class="pill p-part">Partial</span></td><td>Real model, 36% coverage, rule-derived labels</td></tr>
+            <tr><td>Quality scoring</td><td><span class="pill p-part">Partial</span></td><td>Real CMS hospital ratings, but passed through — no multi-factor scoring algorithm</td></tr>
+            <tr><td>API authentication</td><td><span class="pill p-gap">Gap</span></td><td>Login and JWT work; no guard yet enforces them on other routes</td></tr>
+            <tr><td>Provider list payload</td><td><span class="pill p-gap">Gap</span></td><td>Loads all 210K rows client-side; needs server-side pagination</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="call">
+        <span class="lbl">How to frame it</span>
+        <p>"We were deliberate about separating what's genuinely computed from what's still approximate, and everything approximate is documented rather than dressed up." That framing turns a limitation into evidence of engineering judgement.</p>
+      </div>
+    </section>
+
+    <section id="qa">
+      <h2>Likely questions</h2>
+      <p class="sec-note">Answers you can give straight.</p>
+
+      <div class="say">
+        <p class="q">Is this real data or synthetic?</p>
+        <p class="a">Entirely real — two public CMS datasets, 210,000 provider records. Real ZIP-centroid coordinates, real hospital quality ratings. <em>The only estimated value is drive time.</em></p>
+      </div>
+
+      <div class="say">
+        <p class="q">How do you know the AI isn't hallucinating numbers?</p>
+        <p class="a">It structurally can't produce them. Tools run SQL, and the model only ever receives real query output with an explicit instruction not to invent figures. The most common questions bypass the model entirely and return SQL results directly.</p>
+      </div>
+
+      <div class="say">
+        <p class="q">Why a local model instead of a cloud API?</p>
+        <p class="a">Healthcare provider data — keeping inference on-premise avoids sending it to a third party. Qwen 3:8B runs through Ollama. The trade-off is latency: fast-path answers are instant, reasoning answers take longer.</p>
+      </div>
+
+      <div class="say">
+        <p class="q">Why is 30-minute access 98.2% when compliance issues exist?</p>
+        <p class="a">That's the network-wide figure. Per-state it varies sharply — Maine is 85.4%, Alaska 89.4%, Wyoming 90.8%, all below the 95% requirement. That state-level breakdown is exactly what the alerts surface.</p>
+      </div>
+
+      <div class="say">
+        <p class="q">Can this scale beyond 210,000 records?</p>
+        <p class="a">The database layer, yes — everything is indexed aggregates, and the connection pool is in place. The known bottleneck is the provider list page, which currently loads the full dataset into the browser instead of paginating. It's identified and scoped.</p>
+      </div>
+
+      <div class="say">
+        <p class="q">What would you do next with more time?</p>
+        <p class="a">Three things, in order: enforce the auth guard across all API routes, paginate the provider list server-side, and swap the drive-time estimate for a real routing engine. All three are documented with effort estimates.</p>
+      </div>
+
+      <div class="call">
+        <span class="lbl">If you don't know an answer</span>
+        <p>Say what you do know and where the answer lives — the audit report or the deployment guide. Confident sourcing beats an invented answer, and it's the same standard we held the AI to.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

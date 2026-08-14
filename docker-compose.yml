@@ -1,0 +1,68 @@
+# Runs the full stack the same way it runs in cloud, so problems surface here
+# rather than after deployment.
+#
+#   docker compose up --build
+#   Frontend  http://localhost:8080
+#   Backend   http://localhost:3000
+#
+# First run only — load the seeded dataset into the container's database:
+#   docker compose exec -T db pg_restore -U postgres -d cts_hackathon \
+#     --no-owner --no-privileges < data/db-dump/cts_hackathon.dump
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cts_hackathon
+    ports:
+      - "5433:5432"          # 5433 on the host to avoid clashing with a local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cts_hackathon"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/cts_hackathon
+      # Local-only value. In cloud this comes from a secrets manager.
+      JWT_SECRET: local-compose-secret-not-for-deployment
+      CORS_ORIGINS: http://localhost:8080
+      DB_POOL_MAX: 10
+      DB_SSL: "false"
+      # Points at Ollama on the host machine rather than inside the network.
+      # Remove or repoint if you are not running the chatbot.
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: qwen3:8b
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked in at build time — the browser calls this, so it must be an
+        # address reachable from the host, not the compose network.
+        VITE_API_BASE_URL: http://localhost:3000
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
