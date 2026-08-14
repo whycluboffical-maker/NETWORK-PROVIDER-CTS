@@ -175,7 +175,6 @@ Detail for each is in `FINAL_AUDIT_REPORT.md`.
 
 | Issue | Impact | Severity |
 |---|---|---|
-| **API routes are unauthenticated** | Every endpoint except `/auth/*` is publicly readable. JWT is issued and verified, but **no route guard enforces it**. | **High** if public |
 | **Providers page loads all 210K rows (~83MB)** | Fails outright behind API Gateway (10MB cap) or Lambda (6MB cap). Slow but functional behind ALB. Significant egress cost. | **High** |
 | No rate limiting | Login brute-force is unthrottled | Medium |
 | ML predictions cover 36% of rows | `predictedStatus` is real for 75,543 of 210,000; the rest are unclassified due to missing source data | Medium |
@@ -195,4 +194,9 @@ Detail for each is in `FINAL_AUDIT_REPORT.md`.
 - [ ] `instances × DB_POOL_MAX` < database connection limit
 - [ ] Load balancer health check on `/health`, SPA fallback to `index.html`
 - [ ] Decision made on the chatbot (§6)
-- [ ] Decision made on §8 authentication and payload items
+- [ ] Decision made on §8 payload items (Providers page row cap)
+
+`JwtAuthGuard` (`src/auth/jwt-auth.guard.ts`) is registered globally and now
+enforces the existing JWT on every route except `/auth/register`,
+`/auth/login`, `/health`, `/ready`, and `/` — mark additional routes exempt
+with `@Public()` from `src/auth/public.decorator.ts` if needed.

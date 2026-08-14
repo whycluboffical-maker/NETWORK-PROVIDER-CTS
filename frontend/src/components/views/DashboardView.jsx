@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle, TrendingDown, Map, BarChart3 } from 'lucide-react';
 import MiniCoverageMap from '../dashboard/MiniCoverageMap';
 import { API_BASE_URL } from '../../config';
+import { authHeaders } from '../../api/tokenStorage';
 
 export default function DashboardView({ setActiveTab, onSelectCoverageGap }) {
   const [dashboard, setDashboard] = useState(null);
@@ -18,13 +19,13 @@ export default function DashboardView({ setActiveTab, onSelectCoverageGap }) {
       const data = await getDashboard();
       setDashboard(data);
 
-      const stateResponse = await fetch(`${API_BASE_URL}/network/state-analytics`);
+      const stateResponse = await fetch(`${API_BASE_URL}/network/state-analytics`, { headers: authHeaders() });
       if (stateResponse.ok) {
         const stateAnalytics = await stateResponse.json();
         setStateData(stateAnalytics);
       }
 
-      const optimizationResponse = await fetch(`${API_BASE_URL}/optimization`);
+      const optimizationResponse = await fetch(`${API_BASE_URL}/optimization`, { headers: authHeaders() });
       if (optimizationResponse.ok) {
         const optimizationData = await optimizationResponse.json();
         setOptimization(optimizationData);
@@ -477,7 +478,7 @@ export default function DashboardView({ setActiveTab, onSelectCoverageGap }) {
 }
 
 async function getDashboard() {
-  const response = await fetch(`${API_BASE_URL}/dashboard`);
+  const response = await fetch(`${API_BASE_URL}/dashboard`, { headers: authHeaders() });
   if (!response.ok) {
     throw new Error('Failed to load dashboard');
   }

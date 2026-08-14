@@ -12,8 +12,7 @@ import ReportsView from './components/views/ReportsView';
 import AlertsView from './components/views/AlertsView';
 import SettingsView from './components/views/SettingsView';
 import { me as fetchMe } from './api/authApi';
-
-const TOKEN_STORAGE_KEY = 'provider-network-auth-token';
+import { TOKEN_STORAGE_KEY } from './api/tokenStorage';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);

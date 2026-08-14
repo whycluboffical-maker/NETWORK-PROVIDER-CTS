@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { API_BASE_URL } from '../../config';
+import { authHeaders } from '../../api/tokenStorage';
 
 export default function MiniCoverageMap() {
   const mapContainer = useRef(null);
@@ -14,7 +15,7 @@ export default function MiniCoverageMap() {
 
     async function loadAndRender() {
       try {
-        const res = await fetch(`${API_BASE_URL}/network/coverage/map`);
+        const res = await fetch(`${API_BASE_URL}/network/coverage/map`, { headers: authHeaders() });
         if (!res.ok) throw new Error(`Coverage API error: ${res.status}`);
         const data = await res.json();
         const features = data.features || [];

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Send, Bot, User, Sparkles, HelpCircle, ArrowRight, CornerDownLeft, TrendingUp, TrendingDown, Target, DollarSign, Zap } from 'lucide-react';
 import { chatbotKnowledge } from '../../data/mockData';
 import { API_BASE_URL } from '../../config';
+import { authHeaders } from '../../api/tokenStorage';
 
 function getInitials(name) {
   return (
@@ -44,7 +45,7 @@ export default function ChatbotView({ currentUser }) {
       // Call real backend API
       const response = await fetch(`${API_BASE_URL}/ai/chat`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ message: textToSend }),
       });
 

@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../config';
+import { authHeaders } from './tokenStorage';
 
 export async function getOptimization(settings = {}) {
   const params = new URLSearchParams();
@@ -34,7 +35,7 @@ export async function getOptimization(settings = {}) {
     ? `${API_BASE_URL}/optimization?${queryString}`
     : `${API_BASE_URL}/optimization`;
 
-  const response = await fetch(url);
+  const response = await fetch(url, { headers: authHeaders() });
 
   if (!response.ok) {
     throw new Error(

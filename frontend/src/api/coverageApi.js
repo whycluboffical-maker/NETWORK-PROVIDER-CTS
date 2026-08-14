@@ -1,8 +1,10 @@
 import { API_BASE_URL } from '../config';
+import { authHeaders } from './tokenStorage';
 
 export async function getCoverageMap() {
   const response = await fetch(
     `${API_BASE_URL}/network/coverage/map`,
+    { headers: authHeaders() },
   );
 
   if (!response.ok) {

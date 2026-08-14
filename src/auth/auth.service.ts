@@ -2,24 +2,8 @@ import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/co
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
 import { query } from '../database/db';
+import { JWT_SECRET } from './jwt-secret';
 
-// Anyone who can read the source could forge tokens if the fallback secret
-// were used in a deployed environment, so fail fast instead of starting up
-// insecurely. Local development still works without any configuration.
-function resolveJwtSecret(): string {
-  const configured = process.env.JWT_SECRET?.trim();
-  if (configured) return configured;
-
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error(
-      'JWT_SECRET must be set in production. Generate one with: openssl rand -base64 48',
-    );
-  }
-
-  return 'dev-secret-change-in-production';
-}
-
-const JWT_SECRET = resolveJwtSecret();
 const JWT_EXPIRES_IN = '7d';
 
 export interface AuthUser {

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { saveOptimizationRun } from '../../api/historyApi';
 import { API_BASE_URL } from '../../config';
+import { authHeaders } from '../../api/tokenStorage';
 
 export default function OptimizationView() {
   // Constraints
@@ -138,7 +139,7 @@ export default function OptimizationView() {
         strategy: strategy,
       });
 
-      const response = await fetch(`${API_BASE_URL}/optimization?${params}`);
+      const response = await fetch(`${API_BASE_URL}/optimization?${params}`, { headers: authHeaders() });
       const data = await response.json();
 
       setResults({

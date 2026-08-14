@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../config';
+import { authHeaders } from './tokenStorage';
 
 export async function getProviders({
   specialty,
@@ -21,7 +22,8 @@ export async function getProviders({
   const query = params.toString();
 
   const response = await fetch(
-    `${API_BASE_URL}/providers${query ? `?${query}` : ''}`
+    `${API_BASE_URL}/providers${query ? `?${query}` : ''}`,
+    { headers: authHeaders() },
   );
 
   if (!response.ok) {
@@ -33,7 +35,8 @@ export async function getProviders({
 
 export async function getProvider(id) {
   const response = await fetch(
-    `${API_BASE_URL}/providers/${id}`
+    `${API_BASE_URL}/providers/${id}`,
+    { headers: authHeaders() },
   );
 
   if (!response.ok) {
